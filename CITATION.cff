@@ -6,6 +6,11 @@ version: "1.0.0"
 date-released: "2026-12-27"
 license: Apache-2.0
 repository-code: "https://github.com/BenFrohman/verified-ml-dsa-pq-audit-lean"
+doi: "10.5281/zenodo.25693126"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25693125"
+    description: "Concept DOI for all versions"
 url: "https://github.com/BenFrohman/verified-ml-dsa-pq-audit-lean"
 authors:
   - family-names: "Frohman"

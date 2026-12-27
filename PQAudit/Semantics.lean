@@ -105,7 +105,7 @@ def formal_claim : Prop :=
 /-- Independent literal Lean transcription of Section 2 ("Locked Formal Claims") of paper/main.tex.
 
     Paper file: paper/main.tex
-    Paper SHA-256: 7aedc4a82621462da0a5ab33bb0936144e0cf241fa7b4776d9e7a98a7ddc8442
+    Paper SHA-256: 54d619931491b9d72cf84faedac4de7098050f30c110002ebaa7270c80d57a55
     Section: Section 2 (Locked Formal Claims, items 1--20)
 
     Verbatim English quote from paper/main.tex (Section 2):

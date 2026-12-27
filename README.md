@@ -4,6 +4,7 @@
 [![Truth Gate](https://github.com/BenFrohman/verified-ml-dsa-pq-audit-lean/actions/workflows/truth-gate.yml/badge.svg)](https://github.com/BenFrohman/verified-ml-dsa-pq-audit-lean/actions/workflows/truth-gate.yml)
 [![C++17 & Python CI](https://github.com/BenFrohman/verified-ml-dsa-pq-audit-lean/actions/workflows/cpp-python-ci.yml/badge.svg)](https://github.com/BenFrohman/verified-ml-dsa-pq-audit-lean/actions/workflows/cpp-python-ci.yml)
 [![Citation Check](https://github.com/BenFrohman/verified-ml-dsa-pq-audit-lean/actions/workflows/citation-check.yml/badge.svg)](https://github.com/BenFrohman/verified-ml-dsa-pq-audit-lean/actions/workflows/citation-check.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25693126.svg)](https://doi.org/10.5281/zenodo.25693126)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![ORCID](https://img.shields.io/badge/ORCID-0009--0006--7068--3718-A6CE39.svg)](https://orcid.org/0009-0006-7068-3718)
 
@@ -14,7 +15,7 @@ A zero-dependency Lean 4 (`v4.26.0`) formal audit of the core algebraic primitiv
 ## Verified Scope
 - **60 audited Lean 4 theorems** using only the three standard axioms (`propext`, `Classical.choice`, `Quot.sound`), with zero `sorry`, `admit`, or `native_decide`.
 - **7/7 Lean modules** replayed through external `lean4checker`.
-- **20 locked theorem groups** (covering all 35 theorems stated in Section 2 of `paper/main.tex`) bound by the Truth Gate in `PQAudit/Semantics.lean` (`paper/main.tex` SHA-256: `7aedc4a82621462da0a5ab33bb0936144e0cf241fa7b4776d9e7a98a7ddc8442`).
+- **20 locked theorem groups** (covering all 35 theorems stated in Section 2 of `paper/main.tex`) bound by the Truth Gate in `PQAudit/Semantics.lean` (`paper/main.tex` SHA-256: `54d619931491b9d72cf84faedac4de7098050f30c110002ebaa7270c80d57a55`).
 - **656 C++17 assertions** (`-std=c++17 -O2 -Wall -Wextra -Werror`) and **10 Python pytest groups (1,705 cross-language differential cases)** with zero mismatches.
 
 This development certifies exact integer algebraic invariants, bit-decomposition and hint bounds, NTT butterfly/ring-homomorphism properties, adversarial attack witnesses, and handshake state-machine invariants under an abstract dual-PRF combiner model. It does not claim computational reductions to Module-LWE/Module-SIS or hardware side-channel immunity.
@@ -68,7 +69,9 @@ python3 scripts/citation_check.py --check
 
 ## Citation
 
-If you use this repository or manuscript, please cite `CITATION.cff` or the BibTeX entry below. A Zenodo DOI will be stamped upon publication (placeholder: `10.5281/zenodo.RESERVED`).
+If you use this repository or manuscript, please cite `CITATION.cff` or the BibTeX entry below.
+
+- **Zenodo DOI:** [10.5281/zenodo.25693126](https://doi.org/10.5281/zenodo.25693126) (version 1.0.0, December 27, 2026; record [https://zenodo.org/records/25693126](https://zenodo.org/records/25693126)). Concept DOI: [10.5281/zenodo.25693125](https://doi.org/10.5281/zenodo.25693125).
 
 ```bibtex
 @software{frohman2026mldsapqaudit,
@@ -79,7 +82,8 @@ If you use this repository or manuscript, please cite `CITATION.cff` or the BibT
   month        = dec,
   license      = {Apache-2.0},
   url          = {https://github.com/BenFrohman/verified-ml-dsa-pq-audit-lean},
-  note         = {ORCID: 0009-0006-7068-3718; Zenodo DOI reserved upon deposit}
+  doi          = {10.5281/zenodo.25693126},
+  note         = {ORCID: 0009-0006-7068-3718; Concept DOI: 10.5281/zenodo.25693125}
 }
 ```
 

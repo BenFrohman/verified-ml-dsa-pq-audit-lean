@@ -2,7 +2,7 @@
   "schema_version": 1,
   "repository": "https://github.com/BenFrohman/verified-ml-dsa-pq-audit-lean",
   "paper_path": "paper/main.tex",
-  "paper_sha256": "7aedc4a82621462da0a5ab33bb0936144e0cf241fa7b4776d9e7a98a7ddc8442",
+  "paper_sha256": "54d619931491b9d72cf84faedac4de7098050f30c110002ebaa7270c80d57a55",
   "formal_claim_sha256": "d840561653203452f71842b6e4fc56c17fbfdf20ce3b4296f1d5fb7c8fd868a7",
   "paper_claim_sha256": "0474e0fe9156ad905ff1a94f7b8ce012a22021d604c36c3004b6ac092bf00a43",
   "toolchain": "leanprover/lean4:v4.26.0",
