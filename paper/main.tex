@@ -1,0 +1,111 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\title{Formal Post-Quantum Cryptographic Protocol Audit: Machine-Checked NIST FIPS 204 ML-DSA Primitives, Adversarial Attack Witnesses, and Hybrid E2EE Handshake Invariants in Lean 4}
+\author{Benjamin Stanley Frohman\\
+\small ORCID: \href{https://orcid.org/0009-0006-7068-3718}{0009-0006-7068-3718} \quad\textbar\quad \texttt{frohmanbenjamin@gmail.com}\\
+\small Repository: \url{https://github.com/BenFrohman/verified-ml-dsa-pq-audit-lean}}
+\date{December 27, 2026 \quad (Version 1.0.0; Zenodo DOI reserved upon deposit)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a machine-checked, zero-dependency Lean~4 (\texttt{v4.26.0}) formal audit of the core algebraic primitives of the NIST FIPS~204 Module-Lattice-Based Digital Signature Standard (ML-DSA) together with a domain-separated hybrid post-quantum end-to-end encrypted (E2EE) handshake state machine.
+Every theorem is proved using only the three standard Lean~4 axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), with zero \texttt{sorry}, \texttt{admit}, or \texttt{native\_decide}, and passes external \texttt{lean4checker} kernel replay across all modules.
+We certify: (i)~the exact FIPS~204 field modulus $q = 8380417 = 2^{23} - 2^{13} + 1$, primitive $512$-th root of unity $\zeta = 1753$, modular inverses, and parameter soundness for ML-DSA-44, ML-DSA-65, and ML-DSA-87;
+(ii)~exact reconstruction, centered range bounds, and uniqueness of \texttt{Power2Round}, exact modular reconstruction and wrap-around bounds of \texttt{Decompose}, universal soundness of \texttt{MakeHint}/\texttt{UseHint} under $|z| \le \gamma_2$, a constructive failure witness for $|z| > \gamma_2$, and the rejection-sampling recovery invariant;
+(iii)~Cooley--Tukey / Gentleman--Sande NTT butterfly invertibility, power-of-two layer round-trip, negacyclic evaluation-root order, geometric root-of-unity orthogonality, and ring-homomorphism factoring through $R_q = \mathbb{Z}_q[X]/(X^n + 1)$;
+and (iv)~exact algebraic nonce-reuse secret-key recovery, hint-weight overflow rejection, injective length-prefixed transcript framing, downgrade resistance, epoch/nonce replay rejection, and dual-PRF hybrid combiner secrecy.
+A companion C++17 and Python differential verification suite confirms 656 C++17 assertions and 1,705 cross-language differential test cases with zero mismatches.
+\end{abstract}
+
+\section{Introduction and Audit Scope}
+The standardization of lattice-based cryptography in NIST FIPS~204 (ML-DSA, derived from CRYSTALS-Dilithium) \cite{nist2024fips204,ducas2018crystals} and NIST FIPS~203 (ML-KEM) \cite{nist2024fips203} brings Fiat--Shamir-with-Aborts lattice signatures \cite{lyubashevsky2012lattice} and hybrid classical/post-quantum key exchange \cite{bindel2019hybrid,stebila2024hybridtls} into production deployments.
+Implementation defects in these systems frequently arise not from breaking the underlying Module-LWE or Module-SIS hardness assumptions, but from subtle boundary bugs in modular bit-decomposition wrap-around, hint validation, Number-Theoretic Transform (NTT) butterflies \cite{cooley1965algorithm,gentleman1966fast}, nonce reuse, or transcript downgrade handling \cite{cremers2024pq}.
+
+This work builds a self-contained Lean~4 \cite{demoura2021lean4} formal audit (\texttt{PQAudit}) paired with a differential C++17/Python test harness.
+We state the exact scope plainly: our Lean development formally proves algebraic, bit-decomposition, NTT, attack-class, and state-machine invariants over exact mathematical integers and abstract dual-PRF secrecy hypotheses; it does not claim a computational reduction to Module-LWE/Module-SIS or constant-time microarchitectural side-channel immunity on physical hardware.
+All claims stated in this paper are bound to the Lean kernel by a Semantics Lock (\texttt{PQAudit/Semantics.lean}) that proves componentwise equivalence between \texttt{formal\_claim} and an independent literal transcription \texttt{paper\_claim}.
+
+\section{Locked Formal Claims}
+The Semantics Lock in \texttt{PQAudit/Semantics.lean} certifies the following verbatim conjunction of twenty theorem groups, proved across \texttt{Params.lean}, \texttt{Decompose.lean}, \texttt{NTT.lean}, and \texttt{Protocol.lean}:
+\begin{enumerate}
+  \item \textbf{Field modulus} (\texttt{q\_eq\_formula}): $q = 8380417 = 2^{23} - 2^{13} + 1$.
+  \item \textbf{Primitive $512$-th root of unity} (\texttt{zeta\_primitive\_512}): $\zeta = 1753$ satisfies $\zeta^{512} \equiv 1 \pmod q$, $\zeta^{256} \equiv q - 1 \pmod q$, and $\zeta^{2^k} \not\equiv 1 \pmod q$ for all $0 \le k \le 8$.
+  \item \textbf{Modular inverses} (\texttt{inv256\_mul\_eq\_one}, \texttt{invZeta\_mul\_eq\_one}, \texttt{inv2\_mul\_eq\_one}): $256 \cdot 8347681 \equiv 1$, $1753 \cdot 731434 \equiv 1$, and $2 \cdot 4190209 \equiv 1 \pmod q$.
+  \item \textbf{Official parameter soundness} (\texttt{all\_official\_params\_sound}): ML-DSA-44, ML-DSA-65, and ML-DSA-87 each satisfy $\beta = \tau\eta$, $2\gamma_2 \mid (q - 1)$, $(q - 1)/(2\gamma_2) > 2$, $\beta < \gamma_1$, $\beta < \gamma_2$, $2\gamma_2 < q$, $\gamma_1 < q$, $\tau < 256$, and $\omega > 0$.
+  \item \textbf{Power2Round exactness and uniqueness} (\texttt{power2Round\_reconstruct}, \texttt{power2Round\_r0\_bounds}, \texttt{power2Round\_unique}): for every $r \in \mathbb{Z}$, $(r_1, r_0) = \texttt{power2Round}(r)$ satisfies $r_1 \cdot 2^{13} + r_0 = r$, $-2^{12} < r_0 \le 2^{12}$, and is the unique such pair.
+  \item \textbf{Decompose modular reconstruction} (\texttt{decompose\_reconstruct}): for every $\gamma_2 > 0$ and $r \in \mathbb{Z}$, $(r_1 \cdot 2\gamma_2 + r_0) \bmod q = r \bmod q$, including the wrap-around branch $r^+ - r_0 = q - 1$.
+  \item \textbf{Decompose range bounds} (\texttt{decompose\_bounds}): whenever $\gamma_2 > 0$ and $2\gamma_2 \mid (q - 1)$, $0 \le r_1 < (q - 1)/(2\gamma_2)$, $-\gamma_2 \le r_0 \le \gamma_2$, and $r_1 \neq 0 \Rightarrow -\gamma_2 < r_0$.
+  \item \textbf{Hint soundness} (\texttt{useHint\_makeHint\_sound}): whenever $\gamma_2 > 0$, $2\gamma_2 \mid (q - 1)$, and $-\gamma_2 \le z \le \gamma_2$, $\texttt{useHint}(\gamma_2, \texttt{makeHint}(\gamma_2, z, r), r) = \texttt{highBits}(\gamma_2, r + z)$ for all $r \in \mathbb{Z}$.
+  \item \textbf{Hint boundary failure witness} (\texttt{useHint\_makeHint\_fails\_above\_gamma2}): whenever $\gamma_2 > 0$, $2\gamma_2 \mid (q - 1)$, and $(q - 1)/(2\gamma_2) > 2$, choosing $r = 0$ and $z = \gamma_2 + 1$ yields $\texttt{useHint}(\gamma_2, \texttt{makeHint}(\gamma_2, z, 0), 0) \neq \texttt{highBits}(\gamma_2, z)$.
+  \item \textbf{Rejection-sampling recovery} (\texttt{highBits\_sub\_eq\_of\_lowBits\_bound}): if $0 \le \beta < \gamma_2$, $|v| \le \beta$, and $|\texttt{lowBits}(\gamma_2, w - v)| < \gamma_2 - \beta$, then $\texttt{highBits}(\gamma_2, w - v) = \texttt{highBits}(\gamma_2, w)$.
+  \item \textbf{NTT butterfly round-trip} (\texttt{butterfly\_roundtrip}): whenever $w \cdot w^{-1} \equiv 1 \pmod q$, the Gentleman--Sande inverse butterfly inverts the Cooley--Tukey forward butterfly modulo $q$.
+  \item \textbf{NTT layer round-trip} (\texttt{ntt\_layer\_roundtrip}): applying a forward butterfly layer across equal-length halves followed by the inverse layer recovers both halves modulo $q$.
+  \item \textbf{Negacyclic evaluation roots} (\texttt{negacyclic\_eval\_root}): for every $k \in \mathbb{N}$, $(\zeta^{2k+1})^{256} \equiv q - 1 \pmod q$.
+  \item \textbf{Root-of-unity orthogonality} (\texttt{root\_orthogonality\_sum}): if $(r - 1)$ is invertible modulo $q$ and $r^n \equiv 1 \pmod q$, then $\sum_{i=0}^{n-1} r^i \equiv 0 \pmod q$.
+  \item \textbf{Ring homomorphism on $R_q$} (\texttt{evalPolyMod\_add}, \texttt{evalPolyMod\_mul}, \texttt{evalPolyMod\_ideal\_vanishes}): polynomial evaluation at any root $r$ of $X^n + 1 \equiv 0 \pmod q$ preserves addition and multiplication modulo $q$ and vanishes on the ideal $(X^n + 1)$.
+  \item \textbf{Nonce-reuse key recovery} (\texttt{nonce\_reuse\_key\_recovery}, \texttt{nonce\_reuse\_ntt\_vector\_recovery}): reusing masking vector $y$ across two challenges $c_1, c_2$ with invertible difference $c_1 - c_2 \pmod q$ deterministically recovers $s_1 \bmod q$ both per coefficient and across an $n$-slot NTT vector.
+  \item \textbf{Hint-overflow rejection and parameter-wide witness} (\texttt{hint\_weight\_overflow\_rejected}, \texttt{unvalidated\_hint\_breaks\_soundness\_all\_params}): a hint vector with $\omega + 1$ set bits fails \texttt{validHintWeight}, and omitting $|z| \le \gamma_2$ breaks \texttt{useHint} on ML-DSA-44, ML-DSA-65, and ML-DSA-87.
+  \item \textbf{Injective transcript framing and domain separation} (\texttt{encodeTranscript\_injective}, \texttt{domain\_separation\_non\_collision}): length-prefixed canonical transcript serialization is injective, so distinct contexts or modes never collide.
+  \item \textbf{Downgrade resistance and replay monotonicity} (\texttt{downgrade\_rejected\_under\_hybrid\_policy}, \texttt{replay\_epoch\_rejected}, \texttt{replay\_nonce\_rejected}, \texttt{state\_epoch\_strictly\_increases}, \texttt{replayed\_transcript\_always\_rejected}): classical-only transcripts are always rejected under a hybrid-required policy; stale epochs and seen nonces are rejected; accepted handshakes strictly advance \texttt{lastEpoch} and record the nonce, causing any immediate replay to fail.
+  \item \textbf{Hybrid combiner dual-PRF secrecy} (\texttt{hybrid\_survives\_classical\_compromise}, \texttt{hybrid\_survives\_pq\_compromise}, \texttt{hybrid\_combiner\_secrecy}): under the abstract dual-PRF combiner model \cite{giacon2018kem,bindel2019hybrid}, compromising either the classical X25519 \cite{bernstein2006curve25519} secret or the post-quantum ML-KEM \cite{nist2024fips203} secret alone preserves session-key security whenever the other component remains secure.
+\end{enumerate}
+
+\section{NIST FIPS 204 Parameter and Bit-Decomposition Audit}
+Table~\ref{tab:params} summarizes the three official FIPS~204 parameter sets certified in \texttt{PQAudit/Params.lean}.
+Each set satisfies $2\gamma_2 \mid (q - 1)$ with quotient $m = (q - 1)/(2\gamma_2) \in \{44, 16\}$, ensuring that \texttt{Decompose} partitions $\mathbb{Z}_q$ into $m$ high-bit buckets with exact wrap-around at $r^+ - r_0 = q - 1$.
+
+\begin{table}[h]
+\centering
+\caption{Certified NIST FIPS 204 parameter sets in \texttt{PQAudit/Params.lean} ($q = 8380417$, $d = 13$, $n = 256$, $\zeta = 1753$).}
+\label{tab:params}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Parameter Set & $k$ & $\ell$ & $\eta$ & $\tau$ & $\beta = \tau\eta$ & $\gamma_1$ & $\gamma_2$ & $m$ & $\omega$ \\
+\midrule
+ML-DSA-44 & 4 & 4 & 2 & 39 & 78  & $2^{17} = 131072$ & 95232  & 44 & 80 \\
+ML-DSA-65 & 6 & 5 & 4 & 49 & 196 & $2^{19} = 524288$ & 261888 & 16 & 55 \\
+ML-DSA-87 & 8 & 7 & 2 & 60 & 120 & $2^{19} = 524288$ & 261888 & 16 & 75 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The central subtlety in FIPS~204 bit-decomposition is the wrap-around branch of Algorithm~36: when $r^+ - r_0 = q - 1$, \texttt{Decompose} outputs $(0, r_0 - 1)$, which lowers the minimum possible low-bit value from $-\gamma_2 + 1$ to $-\gamma_2$ while keeping $r_0 \le 0$ on that branch.
+Our proof of \texttt{useHint\_makeHint\_sound} handles every interaction between normal and wrap-around branches, proving exact equality $\texttt{useHint}(\gamma_2, \texttt{makeHint}(\gamma_2, z, r), r) = \texttt{highBits}(\gamma_2, r + z)$ across all $r \in \mathbb{Z}$ and all $|z| \le \gamma_2$.
+Conversely, \texttt{useHint\_makeHint\_fails\_above\_gamma2} exhibits the sharp boundary failure at $r = 0, z = \gamma_2 + 1$, where \texttt{useHint} wraps down to $m - 1$ while \texttt{highBits}$(\gamma_2 + 1) = 1 \neq m - 1$.
+
+\section{Negacyclic NTT Algebra and Adversarial Protocol Audit}
+In \texttt{PQAudit/NTT.lean}, we prove that the Cooley--Tukey forward butterfly \cite{cooley1965algorithm} and Gentleman--Sande inverse butterfly \cite{gentleman1966fast} form an exact modular round-trip (\texttt{butterfly\_roundtrip}) that lifts inductively to arbitrary power-of-two butterfly layers (\texttt{ntt\_layer\_roundtrip}).
+We further prove that every odd power $\zeta^{2k+1}$ satisfies $(\zeta^{2k+1})^{256} \equiv -1 \pmod q$ (\texttt{negacyclic\_eval\_root}), that geometric sums over $n$-th roots vanish modulo $q$ (\texttt{root\_orthogonality\_sum}), and that polynomial evaluation at any root of $X^n + 1$ is a ring homomorphism vanishing on the ideal $(X^n + 1)$ (\texttt{evalPolyMod\_add}, \texttt{evalPolyMod\_mul}, \texttt{evalPolyMod\_ideal\_vanishes}).
+
+In \texttt{PQAudit/Protocol.lean}, we formalize two concrete ML-DSA implementation failure classes and a hybrid E2EE handshake state machine:
+\begin{itemize}
+  \item \textbf{Nonce reuse:} \texttt{nonce\_reuse\_key\_recovery} and \texttt{nonce\_reuse\_ntt\_vector\_recovery} prove that repeating the masking polynomial $y$ across two distinct challenges $c_1, c_2$ with invertible difference in the NTT domain deterministically exposes the secret signing key $s_1 \bmod q$.
+  \item \textbf{Hint validation bypass:} \texttt{hint\_weight\_overflow\_rejected} and \texttt{unvalidated\_hint\_breaks\_soundness\_all\_params} prove that both the Hamming-weight check $\|h\|_1 \le \omega$ and the perturbation bound $|z| \le \gamma_2$ are strictly necessary across ML-DSA-44, ML-DSA-65, and ML-DSA-87.
+  \item \textbf{Hybrid X25519 + ML-KEM + ML-DSA E2EE handshake:} Length-prefixed transcript encoding is proved injective (\texttt{encodeTranscript\_injective}, \texttt{domain\_separation\_non\_collision}), preventing field-boundary ambiguity and cross-protocol confusion \cite{cremers2024pq}. The deterministic state transition \texttt{verifyHandshake} is proved to reject classical-only downgrades under a hybrid-required policy (\texttt{downgrade\_rejected\_under\_hybrid\_policy}), enforce strict epoch monotonicity and nonce uniqueness (\texttt{replay\_epoch\_rejected}, \texttt{replay\_nonce\_rejected}, \texttt{state\_epoch\_strictly\_increases}, \texttt{replayed\_transcript\_always\_rejected}), and preserve session-key secrecy under compromise of either component via the dual-PRF combiner invariant (\texttt{hybrid\_survives\_classical\_compromise}, \texttt{hybrid\_survives\_pq\_compromise}, \texttt{hybrid\_combiner\_secrecy}) \cite{giacon2018kem,bindel2019hybrid}.
+\end{itemize}
+
+\section{Cross-Language Differential Verification and Reproducibility}
+To connect the Lean~4 specification to executable systems code, the repository provides a header-only C++17 implementation (\texttt{cpp/pq\_audit.hpp}, compiled with \texttt{-std=c++17 -O2 -Wall -Wextra -Werror}) and a Python reference CLI and \texttt{pytest} suite (\texttt{python/pq\_audit.py}, \texttt{python/test\_pq\_audit.py}).
+The C++17 self-test passes 656 assertions covering field constants, parameter bounds, \texttt{Power2Round}, \texttt{Decompose}/\texttt{MakeHint}/\texttt{UseHint}, full 256-point negacyclic NTT round-trips and schoolbook convolution equivalence over $R_q$, nonce-reuse key recovery, hint-overflow witnesses, and hybrid handshake transitions.
+The Python \texttt{pytest} suite passes all 10 test groups, including 1,705 cross-language differential cases against the compiled C++17 binary (500 \texttt{Decompose}/\texttt{MakeHint}/\texttt{UseHint} cases per official parameter set, 200 \texttt{Power2Round} cases, and 5 full 256-point negacyclic NTT/convolution trials) with zero mismatches.
+
+Every Lean module passes \texttt{lake build}, axiom auditing (\texttt{PQAudit/VerifyAxioms.lean}), and external \texttt{lean4checker} kernel replay.
+The Truth Gate script \texttt{bash scripts/verify-lock.sh} independently validates all SHA-256 locks, zero-placeholder source hygiene, and standard-axiom purity.
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

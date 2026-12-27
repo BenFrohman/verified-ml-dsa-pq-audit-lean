@@ -1,0 +1,31 @@
+name: C++17 & Python CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  cpp-python-ci:
+    name: C++17 self-test and Python differential pytest suite
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pytest
+        run: python -m pip install --upgrade pytest
+
+      - name: Build and run C++17 self-test (-Wall -Wextra -Werror)
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror cpp/test_pq_audit.cpp -o cpp/test_pq_audit
+          ./cpp/test_pq_audit
+
+      - name: Run Python CLI summary and differential pytest suite
+        run: |
+          python3 python/pq_audit.py --summary
+          PYTHONPATH=python pytest -v python/test_pq_audit.py

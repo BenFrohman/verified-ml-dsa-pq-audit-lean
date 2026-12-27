@@ -1,0 +1,20 @@
+name = "verified-ml-dsa-pq-audit-lean"
+version = "1.0.0"
+defaultTargets = ["PQAudit"]
+
+[[require]]
+name = "lean4checker"
+git = "https://github.com/leanprover/lean4checker.git"
+rev = "v4.26.0"
+
+[[lean_lib]]
+name = "PQAudit"
+roots = [
+  "PQAudit",
+  "PQAudit.Params",
+  "PQAudit.Decompose",
+  "PQAudit.NTT",
+  "PQAudit.Protocol",
+  "PQAudit.Semantics",
+  "PQAudit.VerifyAxioms"
+]

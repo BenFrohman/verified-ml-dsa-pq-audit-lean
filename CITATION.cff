@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software or paper, please cite it using the metadata below."
+type: software
+title: "Formal Post-Quantum Cryptographic Protocol Audit: Machine-Checked NIST FIPS 204 ML-DSA Primitives, Adversarial Attack Witnesses, and Hybrid E2EE Handshake Invariants in Lean 4"
+version: "1.0.0"
+date-released: "2026-12-27"
+license: Apache-2.0
+repository-code: "https://github.com/BenFrohman/verified-ml-dsa-pq-audit-lean"
+url: "https://github.com/BenFrohman/verified-ml-dsa-pq-audit-lean"
+authors:
+  - family-names: "Frohman"
+    given-names: "Benjamin Stanley"
+    orcid: "https://orcid.org/0009-0006-7068-3718"
+    email: "frohmanbenjamin@gmail.com"
+keywords:
+  - post-quantum cryptography
+  - NIST FIPS 204
+  - ML-DSA
+  - Dilithium
+  - Lean 4
+  - formal verification
+  - NTT
+  - hybrid E2EE handshake

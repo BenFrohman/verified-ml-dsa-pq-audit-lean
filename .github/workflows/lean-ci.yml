@@ -1,0 +1,32 @@
+name: Lean 4 CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  lean-ci:
+    name: Build, VerifyAxioms, and lean4checker replay
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan and pinned Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+
+      - name: Build PQAudit library
+        run: lake build
+
+      - name: Verify standard axioms across all 60 audited theorems
+        run: |
+          lake env lean PQAudit/VerifyAxioms.lean > axiom-audit.log
+          cat axiom-audit.log
+          python3 scripts/verify_truth_gate.py --require-locked --axiom-log axiom-audit.log
+
+      - name: Run external lean4checker kernel replay across all 7 modules
+        run: |
+          lake exe lean4checker PQAudit PQAudit.Params PQAudit.Decompose PQAudit.NTT PQAudit.Protocol PQAudit.Semantics PQAudit.VerifyAxioms
